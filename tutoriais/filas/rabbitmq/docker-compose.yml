@@ -1,0 +1,55 @@
+name: rabbitmq-tutorial-josecleber
+services:
+  rabbitmq:
+    image: rabbitmq:4.4.1-management
+    hostname: rabbitmq-lab
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${AMQP_PORT:-5673}:5672"
+      - "127.0.0.1:${WEB_PORT:-15673}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Configure RABBITMQ_USER no .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:?Configure RABBITMQ_PASS no .env}
+    volumes:
+      - rabbitmq_dados:/var/lib/rabbitmq
+    networks:
+      - rede_rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+  produtor:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    profiles: ["manual"]
+    command: python -u produtor.py
+    environment:
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASS: ${RABBITMQ_PASS}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - rede_rabbitmq
+  consumidor:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    profiles: ["manual"]
+    command: python -u consumidor.py
+    environment:
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASS: ${RABBITMQ_PASS}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - rede_rabbitmq
+networks:
+  rede_rabbitmq:
+    driver: bridge
+volumes:
+  rabbitmq_dados:
