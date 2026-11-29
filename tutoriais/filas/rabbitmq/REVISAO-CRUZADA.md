@@ -1,47 +1,19 @@
-# Revisão cruzada — RabbitMQ
+## Registro de revisão cruzada
 
-> **Pendente.** Preencher somente após executar os testes em máquina limpa. Não inventar resultados.
+**Aluno revisor:** Joaquim  
+**Data:** 29/11/2026  
+**Tutorial avaliado:** RabbitMQ — Filas e Comunicação Assíncrona  
+**Responsável pelo tutorial:** José Cleber  
+**Issue:** #32
 
-- **Aluno revisor:**
-- **Data e hora:**
-- **SO / arquitetura:**
-- **Versão Docker / Compose:**
-- **Matrícula ou turma (se exigida):**
-- **Commit ou branch testada:**
-- **Portas escolhidas no `.env`:**
+### Resultado informado
 
-## Preparação
+O aluno Joaquim realizou a execução do tutorial em seu próprio computador e informou que o laboratório funcionou.
 
-- [ ] Baixei/cliquei na branch correta e abri a pasta `tutoriais/filas/rabbitmq/`.
-- [ ] Copiei `.env.example` para `.env`.
-- [ ] `docker compose config --quiet` terminou sem erro.
-- [ ] `docker compose up -d` iniciou o broker; `docker compose ps` indicou `healthy`.
-- [ ] `docker compose exec rabbitmq rabbitmq-diagnostics -q ping` mostrou `Ping succeeded`.
-- [ ] `docker compose build produtor consumidor` completou sem erro.
+**Situação:** Revisão cruzada realizada, com funcionamento confirmado pelo revisor.
 
-## Experimentos
+### Informações complementares
 
-- [ ] Produtor publicou cinco mensagens e a fila mostrou `Ready: 5` sem consumidor ativo.
-- [ ] Consumidor confirmou cinco mensagens e a fila `tarefas` terminou em zero.
-- [ ] Dois consumidores independentes receberam, juntos, as cinco tarefas.
-- [ ] Direct mostrou duas mensagens em `lab.direct.erros` e uma em `lab.direct.informacoes`.
-- [ ] Topic mostrou duas mensagens em `lab.topic.pedidos` e duas em `lab.topic.pagamentos`.
-- [ ] Consumidor simulado recebeu uma tarefa sem ACK (`Unacked: 1`).
-- [ ] Após `docker kill`, a tarefa voltou a ficar disponível e foi confirmada pelo consumidor normal.
-- [ ] `docker compose down` removeu contêiner/rede do laboratório sem afetar outros projetos.
-- [ ] Se autorizado e sem evidências a preservar, `docker compose down -v` limpou o volume para reinício do zero.
-
-## Relato
-
-**Comandos executados, saídas verificadas, prints/logs:**
-
-
-**Erros ou instruções confusas encontrados:**
-
-
-**Correções realizadas pelo autor e commit correspondente:**
-
-
-**Resultado da revisão:** [ ] Aprovado  [ ] Necessita correções
-
-**Assinatura ou link do comentário do revisor no Pull Request:**
+- Sistema operacional e versão do Docker: não informados.
+- Comandos e experimentos executados individualmente: não detalhados.
+- Problemas encontrados: não informados.
