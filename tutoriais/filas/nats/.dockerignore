@@ -1,0 +1,8 @@
+.git
+.env
+__pycache__/
+*.pyc
+imagens/
+README.md
+roteiro-demo.md
+REVISAO-CRUZADA.md
