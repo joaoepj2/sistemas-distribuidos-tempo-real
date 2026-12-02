@@ -1,0 +1,53 @@
+# Apache ActiveMQ Artemis: broker de mensagens com fila durável.
+# Um broker com journal em volume; produtores e vários consumidores conectam nele
+# pelo protocolo nativo (Core/OpenWire, porta 61616) ou por AMQP 1.0 (porta 5672).
+#
+# Subir:      cp .env.example .env && docker compose up -d
+# Ver estado: docker compose ps
+# Console:    http://localhost:8161/console  (usuário e senha do .env)
+# Zerar tudo: docker compose down -v
+#
+# Testado em: PREENCHER (data, sistema operacional, versão do Docker)
+
+name: sdtr-artemis
+
+services:
+  artemis:
+    image: ${ARTEMIS_IMAGE}
+    container_name: artemis
+    hostname: artemis
+    restart: unless-stopped
+    networks: [sdtr-artemis]
+    environment:
+      # Na primeira inicialização, a imagem roda "artemis create" com estes valores
+      # e grava a instância do broker em /var/lib/artemis-instance.
+      ARTEMIS_USER: ${ARTEMIS_USER}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD}
+      # Exige login: nada de cliente anônimo
+      ANONYMOUS_LOGIN: "false"
+      # Argumentos extras do "artemis create":
+      #   --http-host 0.0.0.0 : console web acessível de fora do contêiner
+      #   --relax-jolokia     : libera a API de gerenciamento usada pelo console
+      #   --java-memory       : -Xmx do broker
+      EXTRA_ARGS: "--http-host 0.0.0.0 --relax-jolokia --java-memory ${ARTEMIS_MEMORY}"
+    ports:
+      - "61616:61616"   # Core / OpenWire (e todos os protocolos): CLI do Artemis, JMS
+      - "5672:5672"     # AMQP 1.0
+      - "8161:8161"     # Console web
+    volumes:
+      # Instância inteira em volume: configuração gerada + journal (as mensagens persistentes)
+      - artemis-instancia:/var/lib/artemis-instance
+    healthcheck:
+      # A porta 61616 só abre quando o broker terminou de carregar o journal
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/61616"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+networks:
+  sdtr-artemis:
+    name: sdtr-artemis
+
+volumes:
+  artemis-instancia:
