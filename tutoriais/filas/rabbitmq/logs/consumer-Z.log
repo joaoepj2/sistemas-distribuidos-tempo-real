@@ -1,0 +1,12 @@
+12:16:39.690 [Z] RECEBEU fila=tarefas chave=tarefas msg='acumulada' reentrega=False
+12:16:39.692 [Z] PRONTO ouvindo a fila 'tarefas' (Ctrl+C encerra)
+12:16:39.817 [Z] ACK msg='acumulada'
+12:16:39.820 [Z] RECEBEU fila=tarefas chave=tarefas msg='lote #1' reentrega=False
+12:16:39.922 [Z] ACK msg='lote #1'
+12:16:39.924 [Z] RECEBEU fila=tarefas chave=tarefas msg='lote #2' reentrega=False
+12:16:40.025 [Z] ACK msg='lote #2'
+12:16:40.033 [Z] RECEBEU fila=tarefas chave=tarefas msg='lote #3' reentrega=False
+12:16:40.733 [Z] ACK msg='lote #3'
+12:16:40.752 [Z] RECEBEU fila=tarefas chave=tarefas msg='lote #4' reentrega=False
+12:16:41.004 [Z] ACK msg='lote #4'
+12:16:41.464 [Z] ENCERRANDO

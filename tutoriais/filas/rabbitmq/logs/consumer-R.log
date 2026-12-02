@@ -1,0 +1,4 @@
+12:17:18.995 [R] PRONTO ouvindo a fila 'tarefas' (Ctrl+C encerra)
+12:17:19.030 [R] RECEBEU fila=tarefas chave=tarefas msg='sobrevive ao restart' reentrega=False
+12:17:19.082 [R] ACK msg='sobrevive ao restart'
+12:17:20.939 [R] ENCERRANDO

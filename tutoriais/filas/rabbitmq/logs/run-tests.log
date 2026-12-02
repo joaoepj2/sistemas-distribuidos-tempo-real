@@ -1,0 +1,87 @@
+== 0. Build ==
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:18.52
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:04.17
+== 1. Broker saudavel ==
+ Network rabbitmq-sdtr_sdtr-net  Creating
+ Network rabbitmq-sdtr_sdtr-net  Created
+ Volume rabbitmq-sdtr_rabbitmq_data  Creating
+ Volume rabbitmq-sdtr_rabbitmq_data  Created
+ Container rabbitmq-sdtr  Creating
+ Container rabbitmq-sdtr  Created
+ Container rabbitmq-sdtr  Starting
+ Container rabbitmq-sdtr  Started
+PASS  healthcheck do conteiner (=healthy)
+versao RabbitMQ: 4.3.8
+== 2. Topologia (exchanges, filas, bindings) ==
+Topologia criada: exchanges, filas duraveis e bindings.
+PASS  fila tarefas duravel (=True)
+PASS  fila tarefas.dlq duravel (=True)
+PASS  fila q.pagamentos.aprovados duravel (=True)
+PASS  fila q.pagamentos.recusados duravel (=True)
+PASS  fila q.auditoria duravel (=True)
+PASS  fila q.pedidos.sp duravel (=True)
+PASS  fila q.estoque duravel (=True)
+PASS  bindings no exchange topic (=3)
+== 3. Direct: roteamento por chave exata ==
+ENVIADO exchange='sdtr.direct' chave='aprovado' msg='pagamento 100 OK' (confirmado pelo broker)
+ENVIADO exchange='sdtr.direct' chave='aprovado' msg='pagamento 200 OK' (confirmado pelo broker)
+ENVIADO exchange='sdtr.direct' chave='recusado' msg='pagamento 300 negado' (confirmado pelo broker)
+PASS  aprovados recebeu so 'aprovado' (=2)
+PASS  recusados recebeu so 'recusado' (=1)
+PASS  chave sem binding e devolvida (mandatory)
+== 4. Topic: padroes * e # ==
+ENVIADO exchange='sdtr.topic' chave='pedidos.novo.sp' msg='pedido 1' (confirmado pelo broker)
+ENVIADO exchange='sdtr.topic' chave='pedidos.novo.rj' msg='pedido 2' (confirmado pelo broker)
+ENVIADO exchange='sdtr.topic' chave='estoque.baixa' msg='baixa item 9' (confirmado pelo broker)
+NAO ROTEAVEL: exchange=sdtr.topic chave='estoque.baixa.urgente' motivo=NO_ROUTE
+PASS  auditoria (pedidos.#) (=2)
+PASS  pedidos.sp (pedidos.*.sp) (=1)
+PASS  estoque (estoque.*) (=1)
+== 5. Desacoplamento: produtor termina, consumidor so liga depois ==
+ENVIADO exchange='sdtr.direct' chave='aprovado' msg='guardada sem consumidor' (confirmado pelo broker)
+PASS  mensagem espera na fila (produtor ja saiu) (=1)
+PASS  consumidor tardio recebeu e confirmou
+== 6. Round-robin com 2 consumidores (prefetch=1) ==
+A confirmou 4, B confirmou 4
+PASS  total confirmado (=8)
+PASS  distribuicao equilibrada (round-robin)
+PASS  fila vazia apos ACKs (=0)
+== 7. NACK: 1a vez volta para a fila, 2a vai para a DLQ ==
+ENVIADO exchange='(padrao)' chave='tarefas' msg='pedido [FALHA]' (confirmado pelo broker)
+PASS  mensagem rejeitada chegou na DLQ
+12:16:07.672 [A] RECEBEU fila=tarefas chave=tarefas msg='pedido [FALHA]' reentrega=True
+12:16:08.698 [A] NACK (requeue=false) msg='pedido [FALHA]'
+12:16:06.635 [B] RECEBEU fila=tarefas chave=tarefas msg='pedido [FALHA]' reentrega=False
+12:16:07.664 [B] NACK (requeue=true) msg='pedido [FALHA]'
+PASS  houve reentrega antes da DLQ
+PASS  tarefas vazia (=0)
+== 8. Consumidor cai no meio do processamento (sem ACK) ==
+ENVIADO exchange='(padrao)' chave='tarefas' msg='pedido [CRASH]' (confirmado pelo broker)
+consumidor X terminou com codigo 137
+PASS  mensagem nao confirmada voltou para a fila (=1)
+PASS  outro consumidor assumiu
+12:16:28.377 [Y] RECEBEU fila=tarefas chave=tarefas msg='pedido [CRASH]' reentrega=True
+12:16:29.035 [Y] ACK msg='pedido [CRASH]'
+PASS  reentrega com Redelivered=true
+== 9. Consumidores parados, mensagens acumulam e sao recuperadas ==
+ENVIADO exchange='(padrao)' chave='tarefas' msg='acumulada' (confirmado pelo broker)
+PASS  5 mensagens pendentes (=5)
+PASS  consumidor que voltou recebeu tudo
+PASS  ACKs de Z (=5)
+== 10. Reinicio do broker com mensagens persistentes ==
+PASS  antes: tarefas (=1)
+PASS  depois do restart: tarefas (=1)
+PASS  depois do restart: aprovados (=1)
+PASS  mensagem persistente entregue apos restart
+
+RESULTADO: todos os testes passaram

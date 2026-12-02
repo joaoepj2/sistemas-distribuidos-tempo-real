@@ -1,0 +1,4 @@
+12:16:28.371 [Y] PRONTO ouvindo a fila 'tarefas' (Ctrl+C encerra)
+12:16:28.377 [Y] RECEBEU fila=tarefas chave=tarefas msg='pedido [CRASH]' reentrega=True
+12:16:29.035 [Y] ACK msg='pedido [CRASH]'
+12:16:31.091 [Y] ENCERRANDO

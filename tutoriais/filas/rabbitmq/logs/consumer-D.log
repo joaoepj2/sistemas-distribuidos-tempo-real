@@ -1,0 +1,4 @@
+12:15:45.114 [D] PRONTO ouvindo a fila 'q.pagamentos.aprovados' (Ctrl+C encerra)
+12:15:45.143 [D] RECEBEU fila=q.pagamentos.aprovados chave=aprovado msg='guardada sem consumidor' reentrega=False
+12:15:45.490 [D] ACK msg='guardada sem consumidor'
+12:15:46.867 [D] ENCERRANDO
