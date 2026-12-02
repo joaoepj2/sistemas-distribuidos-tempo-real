@@ -1,0 +1,8 @@
+# Respostas autoritativas da zona de laboratório.
+lab.test:53 {
+    errors
+    log
+    file /zones/db.lab.test lab.test {
+        reload 5s
+    }
+}

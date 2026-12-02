@@ -1,0 +1,15 @@
+$ORIGIN lab.test.
+$TTL 30
+@ IN SOA ns1.lab.test. admin.lab.test. (
+    2026120201 ; serial: aumentar a cada alteração
+    60         ; refresh
+    30         ; retry
+    3600       ; expire
+    30 )       ; negative TTL
+@       IN NS    ns1.lab.test.
+@       IN NS    ns2.lab.test.
+ns1     IN A     172.30.89.11
+ns2     IN A     172.30.89.12
+app     IN A     192.0.2.10
+www     IN CNAME app.lab.test.
+_http._tcp IN SRV 10 5 8080 app.lab.test.
