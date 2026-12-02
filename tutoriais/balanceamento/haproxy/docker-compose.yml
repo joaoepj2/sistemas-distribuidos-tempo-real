@@ -1,0 +1,52 @@
+services:
+  # Balanceador de carga (ponto único de entrada para os clientes)
+  haproxy:
+    image: haproxy:3.0.7-alpine
+    container_name: haproxy-lb
+    ports:
+      - "${HAPROXY_HTTP_PORT:-8080}:80"
+      - "${HAPROXY_STATS_PORT:-8404}:8404"
+    environment:
+      - HAPROXY_STATS_USER=${HAPROXY_STATS_USER:-admin}
+      - HAPROXY_STATS_PASS=${HAPROXY_STATS_PASS:-sdtr2026}
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - haproxy_state:/var/lib/haproxy
+    networks:
+      - haproxy-net
+    depends_on:
+      - web1
+      - web2
+      - web3
+    restart: unless-stopped
+
+  # Servidor de aplicação 1
+  web1:
+    image: traefik/whoami:v1.10.3
+    container_name: web1
+    hostname: web1
+    networks:
+      - haproxy-net
+
+  # Servidor de aplicação 2
+  web2:
+    image: traefik/whoami:v1.10.3
+    container_name: web2
+    hostname: web2
+    networks:
+      - haproxy-net
+
+  # Servidor de aplicação 3
+  web3:
+    image: traefik/whoami:v1.10.3
+    container_name: web3
+    hostname: web3
+    networks:
+      - haproxy-net
+
+networks:
+  haproxy-net:
+    driver: bridge
+
+volumes:
+  haproxy_state:
