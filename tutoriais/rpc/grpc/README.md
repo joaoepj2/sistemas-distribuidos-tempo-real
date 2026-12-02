@@ -7,8 +7,8 @@ Tutorial da disciplina de Sistemas Distribuídos e de Tempo Real. Reserva do tem
 | **Software** | gRPC: servidor em Python (`grpcio` 1.71.0) e cliente em Go (`grpc-go` 1.72.0), com Protocol Buffers 3 |
 | **Problema distribuído** | Um serviço chamar uma função de outro serviço, em outra máquina e em outra linguagem, como se fosse local |
 | **Nós** | 2 réplicas do servidor e 1 cliente (3 contêineres), mais o `grpcurl` sob demanda |
-| **Tempo de demonstração** | 15 minutos ([roteiro-demo.md](roteiro-demo.md)) |
-| **Testado em** | 02/12/2026, Docker Desktop (Engine 29.9.2) no Windows 10, a partir de cache vazio: 129 s até os 3 contêineres ficarem saudáveis, e todos os testes da seção 7 refeitos |
+| **Roteiro guiado** | Cerca de 15 minutos, do zero até as falhas ([roteiro-demo.md](roteiro-demo.md)) |
+| **Testado em** | 02/12/2026, Docker Desktop (Engine 29.9.2) no Windows 10, a partir de cache vazio: 129 s até os 3 contêineres ficarem saudáveis; todos os testes da seção 7 refeitos e registrados nas capturas de tela em [`imagens/`](imagens/) |
 | **Autor** | [@luizferraresso](https://github.com/luizferraresso) |
 
 ---
@@ -46,7 +46,7 @@ flowchart LR
 
     C -- "HTTP/2 + Protobuf<br/>chamada 1, 3, 5..." --> S1
     C -- "chamada 2, 4, 6..." --> S2
-    G[grpcurl<br/>notebook de um colega] -- "Saudar(nome)" --> S2
+    G[grpcurl<br/>hospedeiro ou outra máquina] -- "Saudar(nome)" --> S2
 ```
 
 O cliente mantém **uma conexão aberta com cada réplica** e alterna as chamadas entre elas (*round robin*). Ele também acompanha a saúde de cada uma: se uma réplica avisa que vai sair, ou se a conexão com ela cai, o cliente passa a usar só a outra, e volta a usá-la sozinho quando ela retorna.
@@ -154,6 +154,8 @@ grpc-cliente  | 17:00:37 #005 OK   servidor-1           1ms  atendimento nº 3 (
 grpc-cliente  | 17:00:38 #006 OK   servidor-2           1ms  atendimento nº 3 (python)
 ```
 
+![Subida do ambiente: build das imagens, os dois servidores healthy e o cliente iniciado](imagens/01-ambiente-saudavel.png)
+
 ### Instalação nativa (opcional)
 
 Para rodar fora do Docker, por exemplo para estudar o código:
@@ -183,7 +185,7 @@ go run . saudar -alvo localhost:50051
 ```text
 tutoriais/rpc/grpc/
 ├── README.md              # este tutorial
-├── roteiro-demo.md        # roteiro da apresentação de 15 minutos
+├── roteiro-demo.md        # roteiro guiado de 15 minutos, com saídas esperadas
 ├── docker-compose.yml     # 2 servidores + cliente + grpcurl
 ├── .env.example           # portas, nome do cliente e fuso (sem segredos)
 ├── proto/
@@ -197,7 +199,7 @@ tutoriais/rpc/grpc/
 │   ├── Dockerfile         # gera o código a partir do .proto e compila
 │   ├── go.mod, go.sum     # dependências com versões travadas
 │   └── main.go            # cliente: round_robin, deadline, streaming
-└── imagens/
+└── imagens/              # capturas de tela de cada etapa (01 a 09)
 ```
 
 ### O contrato: `proto/laboratorio.proto`
@@ -279,15 +281,17 @@ Este laboratório usa conexões **sem criptografia** (`add_insecure_port`, `inse
 
 ## 6. Demonstração
 
-O roteiro completo, com comandos, saídas esperadas, tempos e plano B, está em **[roteiro-demo.md](roteiro-demo.md)**. Resumo dos três atos:
+O roteiro passo a passo, com comandos, saídas esperadas e tempo de cada etapa, está em **[roteiro-demo.md](roteiro-demo.md)**. Ele foi pensado para quem reproduz o tutorial sozinho, do zero, em cerca de 15 minutos:
 
-| Ato | Tempo | O que acontece |
+| Etapa | Tempo | O que se vê |
 | --- | --- | --- |
-| **1. Subir** | 3 min | `docker compose ps` com tudo `healthy`; `grpcurl list` mostra a API descoberta por reflection, sem `.proto` na mão. |
-| **2. Funcionar** | 7 min | O cliente Go alterna entre as réplicas Python. **Colegas chamam `Saudar` com o próprio nome a partir dos notebooks** (`grpcurl` no IP do apresentador) e veem o nome aparecer no log do servidor. Streaming com a contagem regressiva. Deadline estourado. |
-| **3. Falhar** | 5 min | `stop` de uma réplica: zero erros. `kill` da réplica que atende um stream: o stream quebra com `UNAVAILABLE`. `kill` das duas: o cliente falha na hora, e se recupera sozinho quando elas voltam. |
+| **1. Subir** | 3 min | `docker compose up` e os dois servidores `healthy`; o `grpcurl` descobre a API por reflection, sem o `.proto`. |
+| **2. Funcionar** | 6 min | O cliente Go alterna as chamadas entre as réplicas Python; uma chamada feita de fora do Docker, com JSON; a contagem regressiva por streaming; um deadline estourado. |
+| **3. Falhar** | 6 min | `stop` de uma réplica sem nenhum erro; `kill` da réplica que atende um stream, que quebra com `UNAVAILABLE`; `kill` das duas, com falha imediata e recuperação automática quando elas voltam. |
 
-**Fechamento:** *"Uma chamada remota parece uma chamada de função, mas a rede está no meio: por isso o gRPC tem deadline, códigos de status, health check e balanceamento no cliente. Replicar o servidor dá **disponibilidade**, mas o RPC é **síncrono**: sem nenhuma réplica viva, a chamada falha na hora, ao contrário de uma fila, que **desacopla no tempo**."*
+Cada etapa tem a captura de tela correspondente na [seção 7](#7-verificação-e-teste-de-falhas).
+
+**Conceito da disciplina:** uma chamada remota parece uma chamada de função, mas a rede está no meio. Por isso o gRPC tem deadline, códigos de status, health check e balanceamento no cliente. Replicar o servidor dá **disponibilidade**, mas o RPC é **síncrono**: sem nenhuma réplica viva, a chamada falha na hora. Uma fila guardaria a mensagem para depois, que é a diferença entre **acoplamento no tempo** e **desacoplamento**.
 
 ---
 
@@ -321,9 +325,11 @@ service Laboratorio {
 }
 ```
 
-### 7.2 Chamada de fora do Docker (como um colega faria)
+![grpcurl lista os serviços e descreve a API usando reflection](imagens/02-reflection-grpcurl.png)
 
-Do próprio computador, sem instalar nada além do Docker (troque `host.docker.internal` pelo IP de quem está apresentando, quando for outra máquina):
+### 7.2 Chamada de fora do Docker (do hospedeiro ou de outra máquina)
+
+Do próprio computador, sem instalar nada além do Docker. Para chamar a partir de outra máquina da rede, troque `host.docker.internal` pelo IP do computador que roda o ambiente:
 
 ```bash
 docker run --rm fullstorydev/grpcurl:v1.9.3 -plaintext -d '{"nome":"Maria"}' \
@@ -339,7 +345,9 @@ docker run --rm fullstorydev/grpcurl:v1.9.3 -plaintext -d '{"nome":"Maria"}' \
 }
 ```
 
-Repare: o cliente é o `grpcurl` (escrito em Go), falando JSON com o usuário e Protobuf com o servidor Python. No Windows PowerShell, escape as aspas do JSON: `-d '{\"nome\":\"Maria\"}'` (testado no PowerShell 5.1).
+Repare: o cliente é o `grpcurl` (escrito em Go), falando JSON com o usuário e Protobuf com o servidor Python. No Windows PowerShell, escape as aspas do JSON: `-d '{\"nome\":\"Maria\"}'` (testado no PowerShell 5.1). No Linux com Docker Engine, se `host.docker.internal` não resolver, acrescente `--add-host=host.docker.internal:host-gateway` ao `docker run`.
+
+![Chamadas feitas do hospedeiro às portas 15051 e 15052, cada uma atendida por uma réplica](imagens/03-chamada-externa.png)
 
 ### 7.3 Round robin
 
@@ -358,6 +366,8 @@ servidor-1   2 chamadas
 servidor-2   2 chamadas
 erros        0 chamadas
 ```
+
+![Log do cliente: as chamadas alternam entre servidor-1 e servidor-2](imagens/04-round-robin.png)
 
 Nas primeiras chamadas de um cliente recém-iniciado, pode acontecer de todas irem para a mesma réplica: o `round_robin` só usa as conexões já prontas, e a segunda ainda está sendo aberta.
 
@@ -379,6 +389,8 @@ E no servidor (`docker compose logs servidor-1 servidor-2`), o deadline que viaj
 ```text
 grpc-servidor-2  | 16:54:53 [servidor-2] pedido #12 de cliente-go: o cliente desistiu (deadline) antes da resposta
 ```
+
+![Deadline de 1 s estourado no cliente e o aviso correspondente nos dois servidores](imagens/05-deadline.png)
 
 ### 7.5 Erro de validação (código de status entre linguagens)
 
@@ -404,6 +416,10 @@ Deixe `docker compose logs -f cliente` aberto em um terminal e, em outro:
 | **C. Queda das duas réplicas** | `docker compose kill servidor-1 servidor-2` | Toda chamada falha **imediatamente** com `Unavailable`: RPC é síncrono, não há onde guardar o pedido. |
 | C. Volta | `docker compose start servidor-1 servidor-2` | O cliente, que continuou tentando reconectar, voltou a ter sucesso sozinho, sem reiniciar. |
 
+Cenário A na tela: à esquerda, os logs (sem as linhas `pedido #`); à direita, os comandos. Entre o `SIGTERM` e a volta do servidor-1, só o servidor-2 responde, e não há nenhum erro:
+
+![Desligamento elegante do servidor-1 sem nenhum erro no cliente e volta ao rodízio com o contador zerado](imagens/06-desligamento-elegante.png)
+
 Trecho real do cenário C:
 
 ```text
@@ -414,6 +430,8 @@ Trecho real do cenário C:
 16:54:28 #093 OK   servidor-2           1ms  atendimento nº 1 (python)
 16:54:29 #094 OK   servidor-1           1ms  atendimento nº 5 (python)
 ```
+
+![As duas réplicas derrubadas: erros Unavailable imediatos e recuperação sozinha depois do start](imagens/08-todas-fora-e-volta.png)
 
 ### 7.7 Queda no meio de um stream
 
@@ -438,6 +456,10 @@ Cabe à aplicação decidir se refaz a chamada. Uma nova contagem já vai para a
 ...
 stream encerrado normalmente pelo servidor
 ```
+
+![O stream do servidor-2 quebra com Unavailable, enquanto as chamadas unárias seguem no servidor-1](imagens/07-stream-interrompido.png)
+
+O "What's next: Debug this Compose error with Gordon" que aparece na captura é uma dica do próprio Docker Desktop, impressa depois de comandos que terminam com erro.
 
 Religue com `docker compose start servidor-2`.
 
@@ -482,7 +504,7 @@ listen tcp 0.0.0.0:50051: bind: Foi feita uma tentativa de acesso a um soquete d
 
 **Causa:** instabilidade momentânea de rede ao baixar os pacotes. A mesma etapa passou ao repetir o comando.
 
-**Correção:** rode `docker compose up -d --build` de novo. Para a apresentação, construa as imagens **antes** (plano B do roteiro).
+**Correção:** rode `docker compose up -d --build` de novo.
 
 ### Chamadas a partir de outro computador não chegam
 
@@ -515,8 +537,12 @@ docker image rm python:3.12.10-slim-bookworm golang:1.24.2-alpine3.21 alpine:3.2
 ```bash
 docker ps -a --filter name=grpc-
 docker network ls --filter name=sdtr-grpc
-docker images | grep -E 'sdtr-grpc|grpcurl'
+docker images --filter reference="sdtr-grpc-*" --filter reference="fullstorydev/grpcurl"
 ```
+
+Os filtros são do próprio Docker, então os comandos funcionam igual no Linux, no macOS e no PowerShell.
+
+![Limpeza: contêineres, rede e imagens removidos e as três verificações vazias](imagens/09-limpeza.png)
 
 Ainda sobra o **cache de build** (camadas intermediárias, centenas de MB). Ele é compartilhado com os outros projetos da máquina: o `docker builder prune` remove o cache de **todos** eles, então use-o só se souber o que está apagando.
 
