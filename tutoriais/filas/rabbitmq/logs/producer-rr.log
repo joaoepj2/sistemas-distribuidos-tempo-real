@@ -1,0 +1,8 @@
+ENVIADO exchange='(padrao)' chave='tarefas' msg='tarefa #1' (confirmado pelo broker)
+ENVIADO exchange='(padrao)' chave='tarefas' msg='tarefa #2' (confirmado pelo broker)
+ENVIADO exchange='(padrao)' chave='tarefas' msg='tarefa #3' (confirmado pelo broker)
+ENVIADO exchange='(padrao)' chave='tarefas' msg='tarefa #4' (confirmado pelo broker)
+ENVIADO exchange='(padrao)' chave='tarefas' msg='tarefa #5' (confirmado pelo broker)
+ENVIADO exchange='(padrao)' chave='tarefas' msg='tarefa #6' (confirmado pelo broker)
+ENVIADO exchange='(padrao)' chave='tarefas' msg='tarefa #7' (confirmado pelo broker)
+ENVIADO exchange='(padrao)' chave='tarefas' msg='tarefa #8' (confirmado pelo broker)

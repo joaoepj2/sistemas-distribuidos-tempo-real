@@ -1,0 +1,12 @@
+12:15:50.837 [B] PRONTO ouvindo a fila 'tarefas' (Ctrl+C encerra)
+12:15:54.665 [B] RECEBEU fila=tarefas chave=tarefas msg='tarefa #1' reentrega=False
+12:15:56.263 [B] ACK msg='tarefa #1'
+12:15:56.267 [B] RECEBEU fila=tarefas chave=tarefas msg='tarefa #4' reentrega=False
+12:15:57.275 [B] ACK msg='tarefa #4'
+12:15:57.281 [B] RECEBEU fila=tarefas chave=tarefas msg='tarefa #5' reentrega=False
+12:15:58.291 [B] ACK msg='tarefa #5'
+12:15:58.306 [B] RECEBEU fila=tarefas chave=tarefas msg='tarefa #8' reentrega=False
+12:15:59.308 [B] ACK msg='tarefa #8'
+12:16:06.635 [B] RECEBEU fila=tarefas chave=tarefas msg='pedido [FALHA]' reentrega=False
+12:16:07.664 [B] NACK (requeue=true) msg='pedido [FALHA]'
+12:16:15.743 [B] ENCERRANDO

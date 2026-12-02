@@ -1,0 +1,3 @@
+12:16:20.064 [X] PRONTO ouvindo a fila 'tarefas' (Ctrl+C encerra)
+12:16:23.519 [X] RECEBEU fila=tarefas chave=tarefas msg='pedido [CRASH]' reentrega=False
+12:16:23.519 [X] SIMULANDO QUEDA: o processo termina SEM enviar ACK
