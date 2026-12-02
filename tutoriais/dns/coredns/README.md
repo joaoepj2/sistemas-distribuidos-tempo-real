@@ -3,6 +3,8 @@
 **Autor:** Kenzo Ramos Otaguiri  
 **Issue:** [#40 — Tutorial: CoreDNS](https://github.com/joaoepj2/sistemas-distribuidos-tempo-real/issues/40)
 
+> **Quer reproduzir o laboratório do zero?** Siga o [Tutorial guiado — CoreDNS do zero](TUTORIAL-GUIADO.md), com comandos para Windows, resultados esperados, imagens e explicações passo a passo.
+
 ## 1. Visão geral
 O DNS permite que clientes localizem serviços por nomes em vez de conhecer seus endereços IP. CoreDNS é um servidor modular: plugins tratam zonas, cache, encaminhamento e logs. O laboratório usa dois servidores autoritativos com uma zona compartilhada, um resolvedor e dois clientes independentes. Se uma autoridade parar, o resolvedor pode consultar a outra. A zona usa endereços de documentação; não existe um servidor HTTP nesses endereços.
 
