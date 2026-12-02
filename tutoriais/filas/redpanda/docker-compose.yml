@@ -1,0 +1,137 @@
+# Redpanda: log distribuído compatível com a API do Kafka, 3 nós + Console web.
+# Um único binário em C++ (sem JVM e sem ZooKeeper); cada partição é replicada por Raft.
+#
+# Subir:      cp .env.example .env && docker compose up -d
+# Ver estado: docker compose ps
+# Painel:     http://localhost:8080
+# Zerar tudo: docker compose down -v
+#
+# Testado em: 03/12/2026, Windows 11, Docker Desktop 4.xx
+
+name: sdtr-redpanda
+
+x-redpanda-comum: &redpanda-comum
+  image: ${REDPANDA_IMAGE}
+  restart: unless-stopped
+  networks: [sdtr-redpanda]
+  healthcheck:
+    # O nó responde a um pedido de metadados do cluster pela própria porta Kafka
+    test:
+      [
+        "CMD-SHELL",
+        "rpk cluster info -X brokers=localhost:9092 > /dev/null 2>&1",
+      ]
+    interval: 10s
+    timeout: 10s
+    retries: 10
+    start_period: 15s
+
+services:
+  redpanda-0:
+    <<: *redpanda-comum
+    container_name: redpanda-0
+    hostname: redpanda-0
+    # Parâmetros do "redpanda start" (explicados na seção 5 do README):
+    #   --kafka-addr / --advertise-kafka-addr : porta Kafka interna (rede Docker) e externa (host)
+    #   --rpc-addr / --advertise-rpc-addr     : porta de comunicação entre nós (Raft)
+    #   --mode dev-container                  : ajustes para rodar em contêiner de laboratório
+    #   --smp 1 --memory                      : 1 núcleo de CPU e memória limitada por nó
+    # O nó 0 não tem --seeds: ele inicia o cluster. Os outros entram por ele.
+    command:
+      - redpanda
+      - start
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda-0:9092,external://${HOST_IP}:19092
+      - --rpc-addr=redpanda-0:33145
+      - --advertise-rpc-addr=redpanda-0:33145
+      - --mode=dev-container
+      - --smp=1
+      - --memory=${REDPANDA_MEMORY}
+      - --reserve-memory=0M
+      - --default-log-level=info
+    ports:
+      - "19092:19092" # Kafka API (clientes externos)
+      - "19644:9644" # Admin API (HTTP)
+    volumes:
+      - redpanda-0-dados:/var/lib/redpanda/data
+
+  redpanda-1:
+    <<: *redpanda-comum
+    container_name: redpanda-1
+    hostname: redpanda-1
+    command:
+      - redpanda
+      - start
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19093
+      - --advertise-kafka-addr=internal://redpanda-1:9092,external://${HOST_IP}:19093
+      - --rpc-addr=redpanda-1:33145
+      - --advertise-rpc-addr=redpanda-1:33145
+      - --seeds=redpanda-0:33145
+      - --mode=dev-container
+      - --smp=1
+      - --memory=${REDPANDA_MEMORY}
+      - --reserve-memory=0M
+      - --default-log-level=info
+    ports:
+      - "19093:19093"
+    volumes:
+      - redpanda-1-dados:/var/lib/redpanda/data
+    depends_on:
+      - redpanda-0
+
+  redpanda-2:
+    <<: *redpanda-comum
+    container_name: redpanda-2
+    hostname: redpanda-2
+    command:
+      - redpanda
+      - start
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19094
+      - --advertise-kafka-addr=internal://redpanda-2:9092,external://${HOST_IP}:19094
+      - --rpc-addr=redpanda-2:33145
+      - --advertise-rpc-addr=redpanda-2:33145
+      - --seeds=redpanda-0:33145
+      - --mode=dev-container
+      - --smp=1
+      - --memory=${REDPANDA_MEMORY}
+      - --reserve-memory=0M
+      - --default-log-level=info
+    ports:
+      - "19094:19094"
+    volumes:
+      - redpanda-2-dados:/var/lib/redpanda/data
+    depends_on:
+      - redpanda-0
+
+  # Painel web para ver tópicos, mensagens e grupos (e produzir pelo navegador)
+  console:
+    image: ${CONSOLE_IMAGE}
+    container_name: redpanda-console
+    restart: unless-stopped
+    networks: [sdtr-redpanda]
+    # A configuração vai numa variável e é gravada em arquivo na inicialização
+    entrypoint: /bin/sh
+    command: -c 'echo "$$CONSOLE_CONFIG_FILE" > /tmp/config.yml && /app/console'
+    environment:
+      CONFIG_FILEPATH: /tmp/config.yml
+      CONSOLE_CONFIG_FILE: |
+        kafka:
+          brokers: ["redpanda-0:9092", "redpanda-1:9092", "redpanda-2:9092"]
+        redpanda:
+          adminApi:
+            enabled: true
+            urls: ["http://redpanda-0:9644", "http://redpanda-1:9644", "http://redpanda-2:9644"]
+    ports:
+      - "8080:8080"
+    depends_on:
+      redpanda-0:
+        condition: service_healthy
+
+networks:
+  sdtr-redpanda:
+    name: sdtr-redpanda
+
+volumes:
+  redpanda-0-dados:
+  redpanda-1-dados:
+  redpanda-2-dados:
