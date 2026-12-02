@@ -1,0 +1,107 @@
+# Apache Kafka 3.9 em modo KRaft (sem ZooKeeper): cluster de 3 brokers.
+# Cada contêiner é ao mesmo tempo broker (guarda mensagens) e controller
+# (participa do consenso Raft que guarda os metadados do cluster).
+#
+# Subir:      cp .env.example .env && docker compose up -d
+# Ver estado: docker compose ps
+# Zerar tudo: docker compose down -v
+#
+# Testado em: PREENCHER (data, sistema operacional, versão do Docker)
+
+name: sdtr-kafka
+
+# Variáveis comuns aos 3 brokers. A imagem oficial converte cada variável
+# KAFKA_ALGUMA_COISA na propriedade alguma.coisa do server.properties.
+x-kafka-env: &kafka-env
+  CLUSTER_ID: ${KAFKA_CLUSTER_ID}
+  KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS}
+  # Papéis do nó: broker (dados) + controller (metadados via Raft) = modo "combinado"
+  KAFKA_PROCESS_ROLES: broker,controller
+  # Quem vota na eleição do controller ativo: id@host:porta
+  KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+  KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  # Três "portas lógicas" (listeners):
+  #   INTERNO    -> tráfego entre brokers e clientes dentro da rede Docker
+  #   CONTROLLER -> tráfego do Raft entre controllers
+  #   EXTERNO    -> clientes fora do Docker (seu terminal, notebook do colega)
+  KAFKA_LISTENERS: INTERNO://:19092,CONTROLLER://:9093,EXTERNO://:9092
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNO:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNO:PLAINTEXT
+  KAFKA_INTER_BROKER_LISTENER_NAME: INTERNO
+  # Padrões para tópicos: 3 partições, cada uma copiada nos 3 brokers
+  KAFKA_NUM_PARTITIONS: 3
+  KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+  # Uma escrita com acks=all só é confirmada se pelo menos 2 réplicas a tiverem
+  KAFKA_MIN_INSYNC_REPLICAS: 2
+  # Tópicos internos (offsets dos grupos e transações) também replicados
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+  # Sem espera artificial antes do primeiro rebalanceamento (bom para demonstração)
+  KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+  # Tópicos só existem se forem criados explicitamente (evita erro de digitação virar tópico)
+  KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+  # Onde ficam os segmentos de log (montado em volume nomeado)
+  KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+x-kafka-comum: &kafka-comum
+  image: ${KAFKA_IMAGE}
+  restart: unless-stopped
+  networks: [sdtr-kafka]
+  healthcheck:
+    # Pergunta ao próprio broker quais versões de API ele aceita.
+    # Heap pequeno para o teste não disputar memória com o broker.
+    test: ["CMD-SHELL", "KAFKA_HEAP_OPTS=-Xmx128M /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 > /dev/null 2>&1"]
+    interval: 15s
+    timeout: 15s
+    retries: 10
+    start_period: 30s
+
+services:
+  kafka-1:
+    <<: *kafka-comum
+    container_name: kafka-1
+    hostname: kafka-1
+    ports:
+      - "29092:9092"
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 1
+      # Endereços que este broker devolve aos clientes
+      KAFKA_ADVERTISED_LISTENERS: INTERNO://kafka-1:19092,EXTERNO://${HOST_IP}:29092
+    volumes:
+      - kafka-1-dados:/var/lib/kafka/data
+
+  kafka-2:
+    <<: *kafka-comum
+    container_name: kafka-2
+    hostname: kafka-2
+    ports:
+      - "29093:9092"
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 2
+      KAFKA_ADVERTISED_LISTENERS: INTERNO://kafka-2:19092,EXTERNO://${HOST_IP}:29093
+    volumes:
+      - kafka-2-dados:/var/lib/kafka/data
+
+  kafka-3:
+    <<: *kafka-comum
+    container_name: kafka-3
+    hostname: kafka-3
+    ports:
+      - "29094:9092"
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 3
+      KAFKA_ADVERTISED_LISTENERS: INTERNO://kafka-3:19092,EXTERNO://${HOST_IP}:29094
+    volumes:
+      - kafka-3-dados:/var/lib/kafka/data
+
+networks:
+  sdtr-kafka:
+    name: sdtr-kafka
+
+volumes:
+  kafka-1-dados:
+  kafka-2-dados:
+  kafka-3-dados:
