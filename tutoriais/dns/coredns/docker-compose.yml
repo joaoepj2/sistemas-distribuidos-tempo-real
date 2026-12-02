@@ -1,0 +1,52 @@
+# Ambiente isolado: dois servidores autoritativos, um resolvedor e dois clientes.
+services:
+  dns1:
+    image: coredns/coredns:${COREDNS_VERSION:-1.14.6}
+    command: ["-conf", "/etc/coredns/Corefile"]
+    volumes:
+      - ./config/autoridade.Corefile:/etc/coredns/Corefile:ro
+      - ./zones:/zones:ro
+    ports:
+      - "127.0.0.1:${DNS1_PORT:-1053}:53/udp"
+      - "127.0.0.1:${DNS1_PORT:-1053}:53/tcp"
+    networks:
+      dns-lab:
+        ipv4_address: 172.30.89.11
+  dns2:
+    image: coredns/coredns:${COREDNS_VERSION:-1.14.6}
+    command: ["-conf", "/etc/coredns/Corefile"]
+    volumes:
+      - ./config/autoridade.Corefile:/etc/coredns/Corefile:ro
+      - ./zones:/zones:ro
+    ports:
+      - "127.0.0.1:${DNS2_PORT:-1054}:53/udp"
+      - "127.0.0.1:${DNS2_PORT:-1054}:53/tcp"
+    networks:
+      dns-lab:
+        ipv4_address: 172.30.89.12
+  resolver:
+    image: coredns/coredns:${COREDNS_VERSION:-1.14.6}
+    command: ["-conf", "/etc/coredns/Corefile"]
+    volumes:
+      - ./config/resolver.Corefile:/etc/coredns/Corefile:ro
+    ports:
+      - "127.0.0.1:${RESOLVER_PORT:-1055}:53/udp"
+      - "127.0.0.1:${RESOLVER_PORT:-1055}:53/tcp"
+    depends_on: [dns1, dns2]
+    networks:
+      dns-lab:
+        ipv4_address: 172.30.89.13
+  cliente1:
+    image: nicolaka/netshoot:${CLIENT_VERSION:-v0.13}
+    command: ["sleep", "infinity"]
+    networks: [dns-lab]
+  cliente2:
+    image: nicolaka/netshoot:${CLIENT_VERSION:-v0.13}
+    command: ["sleep", "infinity"]
+    networks: [dns-lab]
+networks:
+  dns-lab:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.89.0/24
