@@ -1,0 +1,51 @@
+// Contrato do serviço do laboratório de gRPC.
+//
+// Este arquivo é a ÚNICA fonte da verdade sobre a API: o servidor (Python) e o
+// cliente (Go) geram o próprio código a partir dele durante o `docker build`.
+// Mudou aqui, os dois lados são regenerados e continuam se entendendo.
+//
+// Regras de evolução (compatibilidade): nunca reutilize o número de um campo
+// removido e nunca mude o tipo de um campo existente. Acrescentar campos novos
+// é seguro: quem não os conhece simplesmente os ignora.
+
+syntax = "proto3";
+
+// O pacote entra no nome completo do serviço: sdtr.laboratorio.v1.Laboratorio.
+// O "v1" permite publicar uma "v2" incompatível sem quebrar clientes antigos.
+package sdtr.laboratorio.v1;
+
+// Onde o código Go gerado vai morar (só afeta o gerador de Go).
+option go_package = "sdtr/grpc/cliente/laboratoriopb";
+
+service Laboratorio {
+  // RPC unária: um pedido, uma resposta. Cada chamada pode ser atendida por
+  // uma réplica diferente; a resposta diz qual.
+  rpc Saudar (SaudacaoRequest) returns (SaudacaoReply);
+
+  // RPC com streaming do servidor: um pedido, várias respostas pela mesma
+  // conexão. O stream inteiro fica preso a UMA réplica.
+  rpc ContagemRegressiva (ContagemRequest) returns (stream ContagemReply);
+}
+
+message SaudacaoRequest {
+  string nome = 1;               // quem está chamando (obrigatório)
+  string linguagem_cliente = 2;  // só para o log do servidor
+  int32 atraso_ms = 3;           // pede ao servidor para demorar: usado para estourar o deadline
+}
+
+message SaudacaoReply {
+  string mensagem = 1;
+  string servidor = 2;           // nome da réplica que atendeu
+  string linguagem_servidor = 3;
+  int64 atendimentos = 4;        // quantos pedidos esta réplica já atendeu
+}
+
+message ContagemRequest {
+  int32 inicio = 1;              // de onde começa a contagem (1 a 100)
+  int32 intervalo_ms = 2;        // pausa entre mensagens (padrão 500 ms)
+}
+
+message ContagemReply {
+  int32 valor = 1;
+  string servidor = 2;
+}

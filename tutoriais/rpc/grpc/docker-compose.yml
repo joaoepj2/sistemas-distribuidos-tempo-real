@@ -1,0 +1,83 @@
+# gRPC: 2 réplicas do servidor (Python) + 1 cliente (Go), na rede "sdtr-grpc".
+#
+# Subir:        docker compose up -d --build
+# Ver o cliente: docker compose logs -f cliente
+# Zerar tudo:   docker compose down --rmi local
+#
+# O .env é opcional: sem ele valem os valores padrão escritos abaixo (${VAR:-padrão}).
+
+name: sdtr-grpc
+
+# Configuração comum às duas réplicas do servidor (âncora YAML reaproveitada abaixo)
+x-servidor: &servidor
+  build:
+    context: .                      # a pasta do tutorial, para o build enxergar proto/
+    dockerfile: servidor/Dockerfile
+  image: sdtr-grpc-servidor:1.0
+  restart: "no"                     # réplica derrubada na demonstração fica no chão
+  stop_grace_period: 10s            # tempo para o desligamento elegante (SIGTERM)
+  healthcheck:
+    # Chamada gRPC real ao serviço de saúde (grpc.health.v1) do próprio servidor
+    test: ["CMD", "python", "saude.py"]
+    interval: 5s
+    timeout: 3s
+    retries: 3
+    start_period: 5s
+
+services:
+  servidor-1:
+    <<: *servidor
+    container_name: grpc-servidor-1
+    hostname: servidor-1
+    environment:
+      NOME_SERVIDOR: servidor-1
+      TZ: ${TZ:-America/Sao_Paulo}
+    ports: ["${PORTA_SERVIDOR_1:-15051}:50051"]
+    networks:
+      sdtr-grpc:
+        # Apelido compartilhado: "servidores" resolve para as DUAS réplicas.
+        # Usado pelo grpcurl e na comparação com a descoberta por DNS (README, seção 8).
+        aliases: [servidores]
+
+  servidor-2:
+    <<: *servidor
+    container_name: grpc-servidor-2
+    hostname: servidor-2
+    environment:
+      NOME_SERVIDOR: servidor-2
+      TZ: ${TZ:-America/Sao_Paulo}
+    ports: ["${PORTA_SERVIDOR_2:-15052}:50051"]
+    networks:
+      sdtr-grpc:
+        aliases: [servidores]
+
+  # Cliente Go: faz uma chamada por segundo e mostra qual réplica atendeu.
+  # Outros modos: docker compose run --rm cliente contagem -inicio 20
+  cliente:
+    build:
+      context: .
+      dockerfile: cliente/Dockerfile
+    image: sdtr-grpc-cliente:1.0
+    container_name: grpc-cliente
+    command: ["saudar", "-intervalo", "1s"]
+    environment:
+      # Resolvedor "lista" (cliente/main.go): uma conexão para cada réplica,
+      # com reconexão automática quando uma delas volta.
+      ALVO: lista:///servidor-1:50051,servidor-2:50051
+      NOME_CLIENTE: ${NOME_CLIENTE:-cliente-go}
+      TZ: ${TZ:-America/Sao_Paulo}
+    networks: [sdtr-grpc]
+    depends_on:
+      servidor-1: { condition: service_healthy }
+      servidor-2: { condition: service_healthy }
+
+  # Ferramenta de linha de comando (como um "curl" para gRPC). Só roda sob demanda:
+  #   docker compose run --rm grpcurl -plaintext servidores:50051 list
+  grpcurl:
+    image: fullstorydev/grpcurl:v1.9.3
+    profiles: [ferramentas]
+    networks: [sdtr-grpc]
+
+networks:
+  sdtr-grpc:
+    name: sdtr-grpc

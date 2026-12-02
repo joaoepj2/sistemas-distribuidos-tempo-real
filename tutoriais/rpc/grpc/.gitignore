@@ -1,0 +1,4 @@
+# Configuração local (copiada de .env.example): não versionar
+.env
+# O .gitignore da raiz ignora .env.*; o modelo precisa ser versionado
+!.env.example
