@@ -14,4 +14,17 @@ Plano B: baixar as imagens com antecedência, guardar logs e capturas reais, usa
 
 ## Validação realizada
 
-Em 02/12/2026, foram executados os testes de inicialização, consultas A nos dois servidores e no resolvedor, cache compartilhado, falha do DNS 1 e recuperação. As capturas e valores observados estão na seção 7 do README. Também foram validados os registros CNAME e SRV, a resolução externa, a alteração de registro e a expiração do TTL. O consumo de memória foi registrado. A revisão cruzada, a reprodução independente em outra máquina e a execução do procedimento de limpeza não foram comprovadas.
+Em 02/12/2026, foram executados os testes de inicialização, consultas A nos dois servidores e no resolvedor, cache compartilhado, falha do DNS 1 e recuperação. As capturas e valores observados estão na seção 7 do README. Também foram validados os registros CNAME e SRV, a resolução externa, a alteração de registro e a expiração do TTL. O consumo de memória foi registrado. A revisão cruzada e a reprodução independente em outra máquina ainda não foram comprovadas.
+
+## Evidência complementar - Teste de limpeza
+
+Teste realizado em 02/12/2026.
+
+- Cinco contêineres removidos com sucesso.
+- Rede coredns_dns-lab removida.
+- Nenhum contêiner do laboratório restante.
+- Arquivos de configuração preservados.
+
+**Resultado: aprovado.**
+
+![Teste de limpeza](imagens/13-teste-limpeza.png)

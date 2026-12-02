@@ -266,7 +266,7 @@ docker compose ps -a
 
 **Resultado esperado:** os cinco contêineres e a rede deste projeto são removidos; a lista de serviços fica vazia. O comando também remove eventuais volumes gerenciados pelo projeto. Os arquivos locais permanecem. Não use comandos globais de limpeza do Docker, pois podem afetar outros trabalhos.
 
-A limpeza acima é um procedimento documentado, ainda não comprovado na execução original. A revisão cruzada por outro aluno e a reprodução independente também não foram comprovadas.
+O procedimento de limpeza foi executado e validado em 02/12/2026. A revisão cruzada por outro aluno e a reprodução independente também não foram comprovadas.
 
 ## 11. Se algo não funcionar
 
@@ -287,3 +287,16 @@ Para Linux/macOS, use `cp .env.example .env` se o arquivo local não existir, `s
 Se você conseguiu consultar os dois DNS, observar o TTL diminuir, obter uma resposta durante a falha e ver a zona atualizada depois da expiração do cache, você reproduziu os principais resultados do trabalho. Compare sua própria saída com as imagens, em vez de usar as imagens originais como evidência de uma nova execução.
 
 [Voltar à documentação técnica](README.md) · [Roteiro resumido](roteiro-demo.md) · [Entrega original](https://github.com/joaoepj2/sistemas-distribuidos-tempo-real/pull/41)
+
+## Evidência complementar - Teste de limpeza
+
+Teste realizado em 02/12/2026.
+
+- Cinco contêineres removidos com sucesso.
+- Rede coredns_dns-lab removida.
+- Nenhum contêiner do laboratório restante.
+- Arquivos de configuração preservados.
+
+**Resultado: aprovado.**
+
+![Teste de limpeza](imagens/13-teste-limpeza.png)

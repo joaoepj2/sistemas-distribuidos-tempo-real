@@ -156,7 +156,7 @@ Os testes mostram resolução de nomes, cache e tolerância à falha de uma auto
 
 ![Consumo de recursos](imagens/11-consumo-recursos.png)
 
-**Limites da validação:** os testes foram realizados em um único computador Windows. A revisão cruzada por outro aluno, a reprodução independente em outra máquina e a execução do procedimento de limpeza não foram comprovadas. A configuração não oferece alta disponibilidade contra a falha do resolvedor único ou do computador hospedeiro.
+**Limites da validação:** os testes foram realizados em um único computador Windows. A revisão cruzada por outro aluno e a reprodução independente em outra máquina ainda não foram comprovadas. A configuração não oferece alta disponibilidade contra a falha do resolvedor único ou do computador hospedeiro.
 
 ## 8. Problemas comuns
 | Sintoma possível | Diagnóstico e correção |
@@ -191,3 +191,16 @@ Documentação oficial consultada para a elaboração, versão-alvo CoreDNS 1.14
 - https://coredns.io/2026/07/10/coredns-1.14.6-release/
 - https://github.com/nicolaka/netshoot
 - https://docs.docker.com/compose/
+
+## Evidência complementar - Teste de limpeza
+
+Teste realizado em 02/12/2026.
+
+- Cinco contêineres removidos com sucesso.
+- Rede coredns_dns-lab removida.
+- Nenhum contêiner do laboratório restante.
+- Arquivos de configuração preservados.
+
+**Resultado: aprovado.**
+
+![Teste de limpeza](imagens/13-teste-limpeza.png)
