@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- .NET 10 é a versão LTS atual. Se o seu SDK for outro (9, 8), troque aqui. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Versão fixa. A 7.x usa API assíncrona (métodos terminam em "Async"). -->
+    <PackageReference Include="RabbitMQ.Client" Version="7.2.1" />
+    <!-- Topologia e conexão compartilhadas com o Consumer -->
+    <Compile Include="..\Shared\Topology.cs" Link="Topology.cs" />
+  </ItemGroup>
+
+</Project>

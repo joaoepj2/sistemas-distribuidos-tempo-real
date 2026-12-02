@@ -1,0 +1,47 @@
+# Tutorial RabbitMQ - Sistemas Distribuídos e de Tempo Real
+# Sobe com:  docker compose up -d
+# Credenciais vêm do arquivo .env (copie de .env.example).
+
+name: rabbitmq-sdtr
+
+services:
+  rabbitmq:
+    # Tag FIXA (nunca "latest"). A variante "-management" já traz o painel web.
+    # Confirme que a tag existe com: docker pull rabbitmq:4.3.8-management
+    image: rabbitmq:4.3.8-management
+    container_name: rabbitmq-sdtr
+    # O RabbitMQ guarda os dados em uma pasta com o nome do host.
+    # Sem fixar o hostname, cada recriação do contêiner cria um "nó novo" e perde as filas.
+    hostname: rabbit1
+    environment:
+      # Usuário de laboratório. O usuário padrão "guest" só aceita conexão
+      # de localhost, então os colegas da turma não conseguiriam usá-lo.
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
+    ports:
+      # Publicadas só em 127.0.0.1: o broker NÃO fica exposto à rede do laboratório.
+      - "127.0.0.1:5672:5672"     # AMQP 0-9-1: porta usada pelos clientes (nossos programas C#)
+      - "127.0.0.1:15672:15672"   # Painel de administração web (http://localhost:15672)
+    volumes:
+      # Volume nomeado: mensagens duráveis sobrevivem a "docker compose down" (sem -v)
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - sdtr-net
+    # Memória: o RabbitMQ usa ~150-250 MB ocioso neste laboratório. O teto abaixo evita que
+    # ele consuma a máquina inteira (por padrão o alarme de memória dispara em 40% da RAM).
+    mem_limit: 768m
+    healthcheck:
+      # Só fica "healthy" quando o broker está de pé E com as portas (AMQP 5672 e painel 15672) abertas.
+      # "ping" sozinho já responde antes de o listener AMQP estar pronto (erro visto na prática).
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  rabbitmq_data:
+
+networks:
+  sdtr-net:
+    driver: bridge
