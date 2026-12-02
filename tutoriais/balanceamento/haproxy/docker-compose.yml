@@ -1,0 +1,105 @@
+services:
+  # ---------------------------------------------------------------------------
+  # Balanceador de carga (HAProxy)
+  # ---------------------------------------------------------------------------
+  haproxy:
+    image: ${HAPROXY_IMAGE:-haproxy:3.0.8-alpine}
+    container_name: sdtr-haproxy
+    environment:
+      STATS_USER: ${STATS_USER:-admin}
+      STATS_PASS: ${STATS_PASS:-sdtr-lab-2026}
+    ports:
+      - "${HAPROXY_HTTP_PORT:-8080}:8080"    # Entrada HTTP balanceada
+      - "${HAPROXY_STATS_PORT:-8404}:8404"   # Painel de estatísticas (/stats)
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      web1:
+        condition: service_healthy
+      web2:
+        condition: service_healthy
+      web3:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - sdtr-haproxy
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Servidores backend (3 réplicas independentes)
+  # ---------------------------------------------------------------------------
+  web1:
+    image: ${NGINX_IMAGE:-nginx:1.27.4-alpine}
+    container_name: sdtr-web1
+    environment:
+      SERVER_ID: web1
+    volumes:
+      - ./backend/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./backend/entrypoint.sh:/usr/local/bin/backend-entrypoint.sh:ro
+      - sdtr-web1-data:/usr/share/nginx/html
+    entrypoint: ["/bin/sh", "/usr/local/bin/backend-entrypoint.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - sdtr-haproxy
+    restart: unless-stopped
+
+  web2:
+    image: ${NGINX_IMAGE:-nginx:1.27.4-alpine}
+    container_name: sdtr-web2
+    environment:
+      SERVER_ID: web2
+    volumes:
+      - ./backend/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./backend/entrypoint.sh:/usr/local/bin/backend-entrypoint.sh:ro
+      - sdtr-web2-data:/usr/share/nginx/html
+    entrypoint: ["/bin/sh", "/usr/local/bin/backend-entrypoint.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - sdtr-haproxy
+    restart: unless-stopped
+
+  web3:
+    image: ${NGINX_IMAGE:-nginx:1.27.4-alpine}
+    container_name: sdtr-web3
+    environment:
+      SERVER_ID: web3
+    volumes:
+      - ./backend/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./backend/entrypoint.sh:/usr/local/bin/backend-entrypoint.sh:ro
+      - sdtr-web3-data:/usr/share/nginx/html
+    entrypoint: ["/bin/sh", "/usr/local/bin/backend-entrypoint.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - sdtr-haproxy
+    restart: unless-stopped
+
+# Rede Docker dedicada para resolução de nomes entre o HAProxy e os backends
+networks:
+  sdtr-haproxy:
+    name: sdtr-haproxy
+    driver: bridge
+
+# Volumes nomeados com os arquivos de resposta e estado de saúde de cada backend
+volumes:
+  sdtr-web1-data:
+    name: sdtr-web1-data
+  sdtr-web2-data:
+    name: sdtr-web2-data
+  sdtr-web3-data:
+    name: sdtr-web3-data
