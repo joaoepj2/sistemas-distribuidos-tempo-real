@@ -1,0 +1,42 @@
+name: biblioteca-pulsar
+x-cliente: &cliente
+  image: node:22.14.0-alpine
+  working_dir: /lab
+  volumes: ["./lab.mjs:/lab/lab.mjs:ro"]
+  environment:
+    PULSAR_HTTP: http://pulsar:8080
+  networks: [biblioteca]
+  depends_on:
+    pulsar:
+      condition: service_healthy
+services:
+  pulsar:
+    image: apachepulsar/pulsar:4.0.6
+    # Standalone reúne broker, armazenamento e metadados no mesmo contêiner.
+    command: ["bash", "-ec", "bin/apply-config-from-env.py conf/standalone.conf && exec bin/pulsar standalone --no-functions-worker --no-stream-storage --advertised-address pulsar"]
+    environment:
+      PULSAR_PREFIX_advertisedAddress: pulsar
+      PULSAR_MEM: "-Xms256m -Xmx512m -XX:MaxDirectMemorySize=512m -XX:ActiveProcessorCount=2"
+    volumes: ["acervo:/pulsar/data"]
+    networks: [biblioteca]
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /admin/v2/clusters HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3; read -r linha <&3; [[ $$linha == *' 200 '* ]]"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
+      start_period: 30s
+  balcao:
+    <<: *cliente
+    command: ["node", "lab.mjs", "balcao"]
+    # Só o formulário fica acessível à turma.
+    ports: ["${PORTA_BALCAO:-18080}:8088"]
+  posto-a:
+    <<: *cliente
+    command: ["node", "lab.mjs", "posto", "A"]
+  posto-b:
+    <<: *cliente
+    command: ["node", "lab.mjs", "posto", "B"]
+networks:
+  biblioteca: {}
+volumes:
+  acervo: {}

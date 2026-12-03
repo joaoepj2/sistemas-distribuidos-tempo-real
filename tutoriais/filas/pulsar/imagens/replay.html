@@ -1,0 +1,17 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ensaio da biblioteca</title>
+<style>body{max-width:58rem;margin:2rem auto;padding:0 1rem;color:#1d3433;font:1rem/1.45 system-ui}button{padding:.5rem 1rem;font:inherit}pre{background:#10282c;color:#e3fff4;padding:1rem;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:6px}</style>
+<h1>Devolução interrompida no posto A</h1><p>Gravação de um ensaio local com Apache Pulsar 4.0.6. Acompanhe o ID do Atlas do campus até a confirmação pelo posto B.</p>
+<button id="play">Reproduzir desde o início</button><pre id="output"></pre><script>
+const events = [[0.0, "o", "Apache Pulsar 4.0.6 | terminal Linux | biblioteca universitária\r\n"], [5.74, "o", "assinatura=triagem postos=2 pendentes=0\r\n"], [5.74, "o", "Formulário HTTP: devolução de Geografia do Brasil\r\n"], [5.81, "o", "PUBLICADO id=CAMQADAA livro=Geografia do Brasil\r\n"], [6.34, "o", "assinatura=triagem postos=2 pendentes=0\r\n"], [6.34, "o", "Parada do posto B. O posto A recebe o Atlas e segura o ACK.\r\n"], [6.88, "o", "assinatura=triagem postos=1 pendentes=0\r\n"], [6.95, "o", "PUBLICADO id=CAMQATAA livro=Atlas do campus\r\n"], [6.95, "o", "AGUARDANDO_ACK posto=A id=CAMQATAA livro=Atlas do campus\r\n"], [6.95, "o", "Parada de A antes do ACK. Os dois postos estão desligados.\r\n"], [7.03, "o", "PUBLICADO id=CAMQAjAA livro=Contos da cidade\r\n"], [7.09, "o", "assinatura=triagem postos=0 pendentes=2\r\n"], [7.09, "o", "Reinício do broker com o mesmo diretório de dados.\r\n"], [17.95, "o", "assinatura=triagem postos=0 pendentes=2\r\n"], [18.4, "o", "ACK_ENVIADO posto=B id=CAMQATAA livro=Atlas do campus\r\n"], [18.47, "o", "assinatura=triagem postos=1 pendentes=0\r\n"], [18.47, "o", "Verificado: mesmo ID em A e B; pendências passaram de 2 para 0.\r\n"]];
+const output = document.querySelector('#output');
+let timers = [];
+function play() {
+  timers.forEach(clearTimeout);
+  output.textContent = '';
+  timers = events.map(([time, type, line]) => setTimeout(() => {
+    output.textContent += line.trimEnd() + '\n';
+  }, time * 1000));
+}
+output.textContent = events.map(event => event[2].trimEnd()).join('\n');
+document.querySelector('#play').addEventListener('click', play);
+</script></html>
