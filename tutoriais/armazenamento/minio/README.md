@@ -140,6 +140,8 @@ minio3    minio3    Up 6 seconds (healthy)
 minio4    minio4    Up 6 seconds (healthy)
 ```
 
+![docker compose ps com os 4 nós saudáveis e mc admin info com 4 drives online](imagens/01-ambiente-saudavel.png)
+
 Agora configure o cliente `mc` dentro do `minio1`. O apelido `lab` aponta para o próprio minio1 e o apelido `no3` aponta para o minio3 (usado depois para mostrar que qualquer nó responde):
 
 ```bash
@@ -348,7 +350,11 @@ codigo de saida: 124
 503
 ```
 
-A leitura ainda funciona, porque 2 partes bastam para remontar o arquivo. A escrita não: o `mc` fica tentando até o `timeout` encerrar (código 124) e o health check passa a responder 503. O MinIO exige 3 discos para escrever. Se aceitasse escrita com 2, os outros 2 nós poderiam estar aceitando escritas diferentes ao mesmo tempo e o cluster ficaria com duas versões do mesmo arquivo.
+A leitura ainda funciona, porque 2 partes bastam para remontar o arquivo. A escrita não. Nos testes ela falhou de dois jeitos: ou o `mc` fica tentando até o `timeout` encerrar (código 124), ou ele desiste antes com `Failed to copy ... Resource requested is unwritable` (código 1). Nos dois casos o arquivo não é gravado e o health check passa a responder 503.
+
+![Escrita recusada com dois nós fora e health check respondendo 503](imagens/02-falha-dois-nos.png)
+
+ O MinIO exige 3 discos para escrever. Se aceitasse escrita com 2, os outros 2 nós poderiam estar aceitando escritas diferentes ao mesmo tempo e o cluster ficaria com duas versões do mesmo arquivo.
 
 Com um terceiro nó fora (`docker stop minio2`) nem a leitura funciona:
 
@@ -399,6 +405,8 @@ Resultado obtido no teste (segunda execução, ver seção 8):
 Healed: 1/2 objects; 53 B in 1s
 ```
 
+![minio4 sem o falha.txt, heal de Yellow para Green e o arquivo nos 4 nós](imagens/03-heal.png)
+
 Repetindo o `ls` nos quatro nós, o `falha.txt` aparece também no minio4. O MinIO faz esse heal sozinho em segundo plano; o comando só adianta o processo para caber na demonstração.
 
 ---
@@ -414,7 +422,7 @@ Erros que apareceram de verdade enquanto o ambiente era montado e testado.
 | `mc admin heal` mostra `Yellow -> Yellow` ou `Red -> Red` e `Healed: 0/2` logo depois de religar um nó | O nó que voltou ainda está terminando de iniciar | Esperar uns 10 segundos e rodar o comando de novo |
 | O primeiro `mc cat` depois de um `docker stop` demora cerca de 10 segundos | O nó que recebeu o pedido ainda tenta falar com o nó parado antes de desistir dele | Só esperar. Os comandos seguintes voltam a ser imediatos |
 | `mc admin info` continua mostrando `2 nodes offline` por alguns segundos depois do `docker start` | Os nós demoram um pouco para se reconectar | Repetir o comando |
-| Escrita com 2 nós fora fica travada sem mensagem de erro | Sem quórum de escrita o `mc` fica tentando de novo | Usar `timeout 15` na frente do comando, como na seção 7 |
+| Escrita com 2 nós fora às vezes fica travada sem mensagem de erro | Sem quórum de escrita o `mc` fica tentando de novo | Usar `timeout 15` na frente do comando, como na seção 7 |
 | `git add` recusa o `.env.example` (`paths are ignored by one of your .gitignore files`) | O `.gitignore` do repositório ignora `.env.*` fora da raiz | `git add -f tutoriais/armazenamento/minio/.env.example` |
 
 Outros erros que podem aparecer em outra máquina (não aconteceram no teste):

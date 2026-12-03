@@ -53,7 +53,7 @@ Tutorial completo: [README.md](README.md)
 | 10:40 | "E para escrever" | `docker exec minio1 sh -c 'echo "gravado com o minio4 fora" > /tmp/falha.txt && mc cp /tmp/falha.txt lab/turma/'` | `/tmp/falha.txt -> lab/turma/falha.txt` |
 | 11:10 | **Derrubar o segundo nó** | `docker stop minio3` | `minio3` |
 | 11:25 | "Leitura continua: 2 partes bastam" | `docker exec minio1 mc cat lab/turma/aviso.txt` | `ola, sistemas distribuidos` |
-| 11:45 | "Escrita não: precisa de 3 nós" | `docker exec minio1 sh -c 'timeout 15 mc cp /tmp/falha.txt lab/turma/sem-quorum.txt; echo "codigo de saida: $?"'` | depois de 15 s: `codigo de saida: 124` |
+| 11:45 | "Escrita não: precisa de 3 nós" | `docker exec minio1 sh -c 'timeout 15 mc cp /tmp/falha.txt lab/turma/sem-quorum.txt; echo "codigo de saida: $?"'` | `codigo de saida: 124` depois de 15 s, ou `Failed to copy` e `codigo de saida: 1` |
 | 12:10 | Enquanto espera: explicar por que ele recusa a escrita (evitar duas versões do mesmo arquivo) | `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:9101/minio/health/cluster` | `503` |
 | 12:40 | Religar os nós, esperar 10 s e conferir | `docker start minio3 minio4` e depois `docker exec minio1 mc admin info lab \| tail -1` | `4 drives online, 0 drives offline, EC:2` (se ainda mostrar `nodes offline`, repetir) |
 | 13:10 | "O minio4 não tem o arquivo gravado enquanto estava fora" | `for n in 1 2 3 4; do printf "minio$n: "; docker exec minio$n ls /data/turma/ \| tr '\n' ' '; echo; done` | `falha.txt` aparece em minio1, 2 e 3, não no minio4 |
