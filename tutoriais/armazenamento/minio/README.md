@@ -411,7 +411,8 @@ Erros que apareceram de verdade enquanto o ambiente era montado e testado.
 | --- | --- | --- |
 | `pull access denied for minio/minio, repository does not exist` | As imagens oficiais do MinIO não são mais distribuídas publicamente | Usar a imagem da comunidade `pgsty/minio` com tag fixa (já está no `.env.example`) |
 | Depois de religar os nós, `mc cat` responde `Resource requested is unreadable` e o log mostra `drive ID mismatch` | O Docker trocou os IPs dos contêineres na religada e o MinIO continuou usando os IPs antigos | IP fixo por nó no `docker-compose.yml` (`ipv4_address`). Sem IP fixo o cluster levou 28 s para voltar e um arquivo ficou ilegível; com IP fixo voltou em 2 s |
-| `mc admin heal` mostra `Yellow -> Yellow` e `Healed: 0/2` logo depois de religar um nó | O nó que voltou ainda está terminando de iniciar | Esperar uns 5 segundos e rodar o comando de novo |
+| `mc admin heal` mostra `Yellow -> Yellow` ou `Red -> Red` e `Healed: 0/2` logo depois de religar um nó | O nó que voltou ainda está terminando de iniciar | Esperar uns 10 segundos e rodar o comando de novo |
+| O primeiro `mc cat` depois de um `docker stop` demora cerca de 10 segundos | O nó que recebeu o pedido ainda tenta falar com o nó parado antes de desistir dele | Só esperar. Os comandos seguintes voltam a ser imediatos |
 | `mc admin info` continua mostrando `2 nodes offline` por alguns segundos depois do `docker start` | Os nós demoram um pouco para se reconectar | Repetir o comando |
 | Escrita com 2 nós fora fica travada sem mensagem de erro | Sem quórum de escrita o `mc` fica tentando de novo | Usar `timeout 15` na frente do comando, como na seção 7 |
 | `git add` recusa o `.env.example` (`paths are ignored by one of your .gitignore files`) | O `.gitignore` do repositório ignora `.env.*` fora da raiz | `git add -f tutoriais/armazenamento/minio/.env.example` |
