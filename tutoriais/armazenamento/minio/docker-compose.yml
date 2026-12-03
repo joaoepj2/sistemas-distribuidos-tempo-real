@@ -1,0 +1,78 @@
+name: sdtr-minio
+
+x-minio-node: &minio-node
+  # versao fixa, definida no .env
+  image: ${MINIO_IMAGE}
+  restart: unless-stopped
+  # todos os nos recebem a mesma lista (minio1 a minio4), e assim formam o cluster
+  # se mudar a quantidade de nos, mudar aqui tambem
+  command: server --console-address ":9001" http://minio{1...4}/data
+  environment:
+    # usuario e senha de laboratorio, iguais em todos os nos
+    MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+    MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+  healthcheck:
+    test: ["CMD", "curl", "-fs", "http://localhost:9000/minio/health/live"]
+    interval: 5s
+    timeout: 3s
+    retries: 5
+
+services:
+  minio1:
+    <<: *minio-node
+    container_name: minio1
+    hostname: minio1
+    # 9101 = api s3, 9201 = console web (trocar se a porta ja estiver em uso)
+    ports: ["9101:9000", "9201:9001"]
+    # um disco por no, em volume nomeado
+    volumes: [dados-minio1:/data]
+    # ip fixo: sem isso o docker pode trocar os ips quando os nos sao religados
+    # e o minio passa a falar com o no errado (erro "drive ID mismatch")
+    networks:
+      sdtr-minio:
+        ipv4_address: 172.28.0.11
+
+  minio2:
+    <<: *minio-node
+    container_name: minio2
+    hostname: minio2
+    ports: ["9102:9000", "9202:9001"]
+    volumes: [dados-minio2:/data]
+    networks:
+      sdtr-minio:
+        ipv4_address: 172.28.0.12
+
+  minio3:
+    <<: *minio-node
+    container_name: minio3
+    hostname: minio3
+    ports: ["9103:9000", "9203:9001"]
+    volumes: [dados-minio3:/data]
+    networks:
+      sdtr-minio:
+        ipv4_address: 172.28.0.13
+
+  minio4:
+    <<: *minio-node
+    container_name: minio4
+    hostname: minio4
+    ports: ["9104:9000", "9204:9001"]
+    volumes: [dados-minio4:/data]
+    networks:
+      sdtr-minio:
+        ipv4_address: 172.28.0.14
+
+# rede propria para os nos se acharem pelo nome
+networks:
+  sdtr-minio:
+    name: sdtr-minio
+    ipam:
+      config:
+        # trocar a faixa se ja existir outra rede docker usando 172.28.0.0/24
+        - subnet: 172.28.0.0/24
+
+volumes:
+  dados-minio1:
+  dados-minio2:
+  dados-minio3:
+  dados-minio4:
