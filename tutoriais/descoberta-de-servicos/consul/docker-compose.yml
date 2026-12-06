@@ -1,0 +1,42 @@
+name: sdtr-consul
+services:
+  servidor:
+    image: hashicorp/consul:1.21.5
+    # Um servidor e um agente cliente. O catálogo do servidor fica no volume.
+    command: ["agent", "-server", "-bootstrap-expect=1", "-node=servidor", "-bind=0.0.0.0", "-client=0.0.0.0", "-ui", "-data-dir=/consul/data"]
+    ports:
+      - "127.0.0.1:${PORTA_UI:-18500}:8500"
+      - "127.0.0.1:${PORTA_DNS:-18600}:8600/udp"
+      - "127.0.0.1:${PORTA_DNS:-18600}:8600/tcp"
+    volumes:
+      - catalogo:/consul/data
+    networks: [lab]
+  agente:
+    image: hashicorp/consul:1.21.5
+    # O agente entra no cluster pelo DNS do Docker e verifica as duas salas.
+    command: ["agent", "-node=agente", "-retry-join=servidor", "-bind=0.0.0.0", "-client=0.0.0.0", "-data-dir=/consul/data", "-config-dir=/lab"]
+    volumes:
+      - estado_agente:/consul/data
+      - ./config:/lab:ro,Z
+    networks: [lab]
+  sala-a:
+    image: busybox:1.37.0
+    command: ["sh", "-c", "echo 'Sala A' > /tmp/index.html && exec httpd -f -p 8080 -h /tmp"]
+    networks:
+      lab:
+        ipv4_address: 172.29.74.11
+  sala-b:
+    image: busybox:1.37.0
+    command: ["sh", "-c", "echo 'Sala B' > /tmp/index.html && exec httpd -f -p 8080 -h /tmp"]
+    networks:
+      lab:
+        ipv4_address: 172.29.74.12
+networks:
+  lab:
+    # IPs estáveis facilitam reconhecer cada resposta A na apresentação.
+    ipam:
+      config:
+        - subnet: 172.29.74.0/24
+volumes:
+  catalogo:
+  estado_agente:
